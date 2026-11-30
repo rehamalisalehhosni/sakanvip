@@ -7,6 +7,7 @@ import { Client as McpClient } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { recordPaidOrder, variantText } from './orders.js';
 import { sendToCj, retryCjOrders, checkCjTracking } from './cj.js';
+import { feed, productPage, sitemap } from './seo.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const EU_COUNTRIES = ['DE', 'AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'ES', 'FI', 'FR', 'GR', 'HU', 'IE', 'IT', 'LV', 'LT', 'LU', 'MT', 'NL', 'PL', 'PT', 'RO', 'SK', 'SI', 'SE'];
@@ -422,6 +423,12 @@ export default {
       return Response.redirect(`https://${canonical}${url.pathname}${url.search}`, 301);
     }
     if (url.pathname === '/health') return json({ ok: true });
+    if (request.method === 'GET' || request.method === 'HEAD') {
+      if (url.pathname === '/sitemap.xml') return sitemap(env, url);
+      if (url.pathname === '/feed.xml') return feed(env, url);
+      const product = url.pathname.match(/^\/produkt\/([^/]+)\/?$/);
+      if (product) return productPage(env, url, decodeURIComponent(product[1]));
+    }
     // Public storefront settings; the PayPal client ID is public by design (it is in the SDK URL).
     if (url.pathname === '/api/config') {
       return json({ paypalClientId: env.PAYPAL_CLIENT_ID && env.PAYPAL_CLIENT_SECRET ? env.PAYPAL_CLIENT_ID : null }, 200, { 'Cache-Control': 'no-store' });
